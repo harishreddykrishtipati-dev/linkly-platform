@@ -1,37 +1,35 @@
 export function createRateLimiter({ windowMs, maxRequests }) {
-  if (!Number.isFinite(windowMs) || windowMs <= 0) {
-    throw new TypeError("windowMs must be a positive number");
-  }
-  if (!Number.isInteger(maxRequests) || maxRequests <= 0) {
-    throw new TypeError("maxRequests must be a positive integer");
-  }
-
-  const requests = new Map();
-  let lastCleanup = Date.now();
+  const windows = new Map();
 
   return function rateLimit(req, res, next) {
     const now = Date.now();
-    if (now - lastCleanup >= windowMs) {
-      for (const [key, timestamps] of requests) {
-        const recent = timestamps.filter((timestamp) => now - timestamp < windowMs);
-        if (recent.length) requests.set(key, recent);
-        else requests.delete(key);
-      }
-      lastCleanup = now;
+    const key = req.ip || req.socket.remoteAddress || "unknown";
+
+    for (const [client, window] of windows) {
+      if (window.resetAt <= now) windows.delete(client);
     }
 
-    const key = req.ip || req.socket?.remoteAddress || "unknown";
-    const recent = (requests.get(key) || []).filter((timestamp) => now - timestamp < windowMs);
-    if (recent.length >= maxRequests) {
-      res.setHeader("Retry-After", String(Math.ceil((windowMs - (now - recent[0])) / 1000)));
+    let window = windows.get(key);
+    if (!window || window.resetAt <= now) {
+      window = { count: 0, resetAt: now + windowMs };
+      windows.set(key, window);
+    }
+
+    const retryAfter = Math.max(1, Math.ceil((window.resetAt - now) / 1000));
+    res.setHeader("RateLimit-Limit", String(maxRequests));
+    res.setHeader("RateLimit-Reset", String(retryAfter));
+
+    if (window.count >= maxRequests) {
+      res.setHeader("RateLimit-Remaining", "0");
+      res.setHeader("Retry-After", String(retryAfter));
       return res.status(429).json({
         success: false,
-        message: "Too many requests. Please try again later.",
+        message: "Too many link management requests. Please try again later.",
       });
     }
 
-    recent.push(now);
-    requests.set(key, recent);
+    window.count += 1;
+    res.setHeader("RateLimit-Remaining", String(maxRequests - window.count));
     return next();
   };
 }
