@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRateLimiter } from "../src/middleware/rateLimit.js";
+
+function createResponse() {
+  return {
+    headers: {},
+    statusCode: null,
+    body: null,
+    setHeader(name, value) { this.headers[name] = value; },
+    status(code) { this.statusCode = code; return this; },
+    json(body) { this.body = body; return this; },
+  };
+}
+
+test("rate limiter rejects requests after the configured limit", () => {
+  const rateLimit = createRateLimiter({ windowMs: 60_000, maxRequests: 1 });
+  let nextCalls = 0;
+  rateLimit({ ip: "127.0.0.1" }, createResponse(), () => { nextCalls += 1; });
+
+  const secondResponse = createResponse();
+  rateLimit({ ip: "127.0.0.1" }, secondResponse, () => { nextCalls += 1; });
+
+  assert.equal(nextCalls, 1);
+  assert.equal(secondResponse.statusCode, 429);
+  assert.equal(secondResponse.headers["RateLimit-Remaining"], "0");
+  assert.equal(Number(secondResponse.headers["Retry-After"]) > 0, true);
+});
+
+test("rate limiter maintains separate windows per client IP", () => {
+  const rateLimit = createRateLimiter({ windowMs: 60_000, maxRequests: 1 });
+  let nextCalls = 0;
+  rateLimit({ ip: "127.0.0.1" }, createResponse(), () => { nextCalls += 1; });
+  rateLimit({ ip: "::1" }, createResponse(), () => { nextCalls += 1; });
+  assert.equal(nextCalls, 2);
+});
