@@ -123,7 +123,8 @@ export default function App() {
     catch { setError("Clipboard access was blocked by the browser."); }
   }
 
-  const summary = analytics.summary || {};\n  const daily = analytics.dailyClicks || [];
+  const summary = analytics.summary || {};
+  const daily = analytics.dailyClicks || [];
   const maxDaily = Math.max(1, ...daily.map((item) => Number(item.clicks || 0)));
 
   return <main className="app-shell">
@@ -144,7 +145,7 @@ export default function App() {
       <Metric label="Total clicks" value={summary.total_clicks} note="Across your tracked links" />
       <Metric label="Unique visitors" value={summary.unique_visitors} note="Based on anonymous visitor IDs" />
       <Metric label="Active links" value={links.length} note="Links in your local workspace" />
-      <Metric label="Clicks per visitor" value={analytics.unique_visitors ? (Number(analytics.total_clicks || 0) / Number(analytics.unique_visitors)).toFixed(1) : "0.0"} note="Average engagement" />
+      <Metric label="Clicks per visitor" value={summary.unique_visitors ? (Number(summary.total_clicks || 0) / Number(summary.unique_visitors)).toFixed(1) : "0.0"} note="Average engagement" />
     </section>
 
     <section className="charts-grid">
