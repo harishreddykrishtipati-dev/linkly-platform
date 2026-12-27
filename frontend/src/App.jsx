@@ -123,7 +123,7 @@ export default function App() {
     catch { setError("Clipboard access was blocked by the browser."); }
   }
 
-  const daily = analytics.dailyClicks || [];
+  const summary = analytics.summary || {};\n  const daily = analytics.dailyClicks || [];
   const maxDaily = Math.max(1, ...daily.map((item) => Number(item.clicks || 0)));
 
   return <main className="app-shell">
@@ -141,15 +141,15 @@ export default function App() {
     {notice && <div className="alert success" role="status">{notice}</div>}
 
     <section className="metrics-grid">
-      <Metric label="Total clicks" value={analytics.total_clicks} note="Across your tracked links" />
-      <Metric label="Unique visitors" value={analytics.unique_visitors} note="Based on anonymous visitor IDs" />
+      <Metric label="Total clicks" value={summary.total_clicks} note="Across your tracked links" />
+      <Metric label="Unique visitors" value={summary.unique_visitors} note="Based on anonymous visitor IDs" />
       <Metric label="Active links" value={links.length} note="Links in your local workspace" />
       <Metric label="Clicks per visitor" value={analytics.unique_visitors ? (Number(analytics.total_clicks || 0) / Number(analytics.unique_visitors)).toFixed(1) : "0.0"} note="Average engagement" />
     </section>
 
     <section className="charts-grid">
       <section className="panel trend-panel">
-        <div className="panel-heading"><div><h3>Click activity</h3><p>Daily traffic · {range === "all" ? "All time" : range}</p></div><strong>{Number(analytics.total_clicks || 0).toLocaleString("en-IN")} <small>clicks</small></strong></div>
+        <div className="panel-heading"><div><h3>Click activity</h3><p>Daily traffic · {range === "all" ? "All time" : range}</p></div><strong>{Number(summary.total_clicks || 0).toLocaleString("en-IN")} <small>clicks</small></strong></div>
         {daily.length ? <div className="chart" role="img" aria-label="Daily click activity bar chart">{daily.map((item) => <div className="chart-column" key={item.date} title={`${shortDate(item.date)}: ${item.clicks} clicks`}><span>{item.clicks || ""}</span><i style={{ height: `${Math.max(3, Number(item.clicks || 0) / maxDaily * 100)}%` }} /><small>{shortDate(item.date)}</small></div>)}</div> : <p className="muted">No click activity for this period yet.</p>}
       </section>
       <Breakdown title="Top links" rows={analytics.topLinks} field="short_code" />
