@@ -13,6 +13,12 @@ jobs:
   backend:
     name: Backend tests and syntax
     runs-on: ubuntu-latest
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_NAME: linkly_ci
+      DB_USER: linkly_ci
+      DB_PASSWORD: ci-placeholder-only
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
