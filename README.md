@@ -39,7 +39,7 @@ Linkly is a local-first URL shortener with a React dashboard, an Express API, an
 
 ## Requirements
 
-- Node.js 22 or later
+- Node.js 24 or later
 - npm
 - PostgreSQL running locally
 
