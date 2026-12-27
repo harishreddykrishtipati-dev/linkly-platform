@@ -8,7 +8,7 @@ Run commands from the relevant application directory.
 From `backend/`:
 
 ```bash
-npm ci
+npm install
 npm test
 ```
 
