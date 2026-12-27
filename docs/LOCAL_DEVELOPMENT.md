@@ -5,7 +5,7 @@ PostgreSQL database. It is not a hosted multi-user service.
 
 ## Requirements
 
-- Node.js (use a current LTS release)
+- Node.js 24 or later
 - npm
 - PostgreSQL
 
@@ -19,7 +19,7 @@ PostgreSQL database. It is not a hosted multi-user service.
 5. Install dependencies and start the API:
 
    ```bash
-   npm ci
+   npm install
    npm run dev
    ```
 
