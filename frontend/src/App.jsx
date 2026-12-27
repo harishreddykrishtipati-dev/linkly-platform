@@ -67,7 +67,7 @@ export default function App() {
     }
   }, [range]);
 
-  useEffect(() => { load(); }, [load]);
+  // Loading is intentionally initiated after mount and whenever the selected range changes.\n  // eslint-disable-next-line react-hooks/set-state-in-effect\n  useEffect(() => { load(); }, [load]);
 
   const visibleLinks = useMemo(() => {
     const filtered = links.filter((link) =>
