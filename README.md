@@ -1,79 +1,137 @@
 # Linkly — Local URL Management & Analytics
 
-Linkly is a local-first URL management application. The planned application combines a React dashboard, an Express API, and PostgreSQL to create short links and understand their traffic.
+Linkly is a local-first URL shortener with a React dashboard, an Express API, and PostgreSQL. It is designed to run on the owner's computer rather than as a hosted SaaS service.
 
-> **Repository status:** Day 1 foundation is being published. The backend controllers, analytics implementation, and complete dashboard source are still being added. Do not treat this repository snapshot as a complete runnable release yet.
-
-## Product goals
+## Features
 
 - Create short URLs with generated codes or custom aliases.
-- Manage saved links, including editing and expiration.
-- Redirect visitors and record click events.
-- Explore click totals, unique visitors, device/browser breakdowns, country estimates, and daily trends.
-- Run locally on the owner's computer without a hosted SaaS dependency.
+- Edit and delete links, search the link library, and sort by date or clicks.
+- Optional link expiration.
+- Redirect tracking with hashed visitor identifiers.
+- Analytics for total clicks, unique visitors, daily activity, top links, devices, browsers, and approximate country.
+- IST-aware date filters: today, 7 days, 30 days, 90 days, and all time.
+- Local-only backend binding and local-origin CORS validation.
 
-## Technology
+## Stack
 
-- Frontend: React 19 and Vite
-- Backend: Node.js, Express 5
-- Database: PostgreSQL
-- Supporting libraries: pg, nanoid, geoip-lite, cors, and dotenv
+- React 19 + Vite
+- Node.js + Express 5
+- PostgreSQL
+- pg, nanoid, geoip-lite, cors, dotenv
 
-## Repository layout
+## Repository structure
 
-    linkly-platform/
-    ├── backend/
-    │   ├── sql/schema.sql
-    │   ├── src/config/
-    │   ├── src/middleware/
-    │   ├── src/routes/
-    │   ├── src/server.js
-    │   └── tests/
-    └── frontend/
-        ├── public/
-        └── src/
+```text
+.
+├── .github/workflows/quality.yml
+├── backend/
+│   ├── sql/
+│   ├── src/config/
+│   ├── src/controllers/
+│   ├── src/middleware/
+│   ├── src/routes/
+│   └── tests/
+├── docs/
+└── frontend/
+    ├── public/
+    └── src/
+```
 
-The remaining controllers, UI components, styles, lockfiles, and setup documentation are being published in the next foundation updates.
+## Requirements
 
-## Local-first design
+- Node.js 22 or later
+- npm
+- PostgreSQL running locally
 
-- The backend is configured to bind to 127.0.0.1.
-- CORS accepts local frontend origins only by default.
-- Database credentials belong in a private .env file.
-- The repository contains .env.example templates only.
-- Do not expose the local API through port forwarding, a reverse proxy, or a shared network.
+## Local setup
 
-## Planned setup
+### 1. Configure PostgreSQL
 
-Prerequisites: Node.js/npm and a local PostgreSQL installation.
+Create a new, empty local database named `link_shortener` (or choose another name and update the environment file).
 
-Once the complete source publication is finished, setup will use:
+Apply the schema only to a fresh database:
 
-1. Copy backend/.env.example to backend/.env and configure local PostgreSQL credentials.
-2. Copy frontend/.env.example to frontend/.env if a non-default local API URL is needed.
-3. Install backend and frontend dependencies with npm install in each directory.
-4. Create a fresh local database and apply backend/sql/schema.sql.
-5. Start the backend and frontend in separate terminals.
+```bash
+psql -U postgres -d link_shortener -f backend/sql/schema.sql
+```
 
-**Database caution:** apply the schema only to a new, empty database. Never run schema setup against an existing database containing user data.
+**Do not apply the schema to an existing database containing records you need to keep.** The schema is intended for initial setup.
 
-## Development roadmap
+### 2. Configure the backend
 
-This repository is being delivered in a five-day sequence:
+```bash
+cd backend
+cp .env.example .env
+```
 
-1. Foundation, source publication, environment templates, and project documentation.
-2. Backend quality: validation, errors, rate limiting, and database reliability.
-3. Analytics correctness: visitor tracking, geographic estimates, and date boundaries.
-4. Frontend quality: dashboard states, responsive layout, and accessibility.
-5. Verification, security review, and release documentation.
+Edit `backend/.env` with your local PostgreSQL credentials. Then install and start:
 
-## Security and privacy
+```bash
+npm install
+npm run dev
+```
 
-- Never commit .env, credentials, database dumps, backups, logs, node_modules, or build output.
-- Visitor identifiers should be hashed before storage; raw IP addresses should not be persisted in click records.
-- Country lookup is an estimate based on IP geolocation and may be unavailable or inaccurate.
-- Linkly is designed as a single-user local application; it does not provide account registration or multi-user access control.
+The API binds to `127.0.0.1:5000`. Useful endpoints:
+
+- `GET /api/health`
+- `GET /api/db-test`
+- `GET /api/links`
+- `GET /api/analytics?range=7d`
+
+### 3. Configure the frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Vite prints the local dashboard URL (normally `http://localhost:5173`).
+
+### 4. Run checks
+
+Backend:
+
+```bash
+cd backend
+npm test
+```
+
+Frontend:
+
+```bash
+cd frontend
+npm run lint
+npm run build
+```
+
+The GitHub Actions workflow runs backend tests, JavaScript syntax checks, frontend lint, and a production build. Check the Actions tab for the actual result of each run.
+
+## Privacy and security notes
+
+- Linkly is a single-user local application; it does not implement account registration or hosted synchronization.
+- The API binds to loopback. Do not expose it with `0.0.0.0`, LAN sharing, router port forwarding, or a public reverse proxy.
+- Keep credentials in local `.env` files. Never commit secrets, database dumps, backups, logs, `node_modules`, or build output.
+- Visitor identifiers are hashed before storage. Country analytics are approximate GeoIP estimates and can be missing or inaccurate.
+- Only use a disposable local database when running live integration verification because that test writes and removes temporary records.
+
+## Documentation
+
+- [Local development and privacy](docs/LOCAL_DEVELOPMENT.md)
+- [Testing and verification](docs/TESTING.md)
+- [Database schema requirements](backend/sql/SCHEMA_REQUIREMENTS.md)
+
+## Project delivery roadmap
+
+1. Foundation and source publication
+2. Backend validation, errors, rate limiting, and database reliability
+3. Analytics correctness and visitor insights
+4. Frontend polish, responsive behavior, and accessibility
+5. Integration testing, security review, and release readiness
 
 ## License
 
-No license has been selected yet. Until one is added, all rights are reserved by default.
+No license has been selected yet. Until a license is added, all rights are reserved by default.
