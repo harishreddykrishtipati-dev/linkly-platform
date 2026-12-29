@@ -1,7 +1,10 @@
+
 import dotenv from "dotenv";
 import pg from "pg";
 
-dotenv.config({ path: new URL("../../.env", import.meta.url) });
+dotenv.config({
+  path: new URL("../../.env", import.meta.url),
+});
 
 const requiredVariables = ["DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD"];
 const missingVariables = requiredVariables.filter((name) =>
@@ -9,6 +12,7 @@ const missingVariables = requiredVariables.filter((name) =>
     ? process.env[name] === undefined || process.env[name] === ""
     : !process.env[name]?.trim()
 );
+
 if (missingVariables.length > 0) {
   throw new Error(`Missing required database environment variables: ${missingVariables.join(", ")}`);
 }
@@ -19,6 +23,8 @@ if (!Number.isInteger(databasePort) || databasePort < 1 || databasePort > 65535)
 }
 
 const { Pool } = pg;
+
+// Create PostgreSQL connection pool
 export const pool = new Pool({
   host: process.env.DB_HOST,
   port: databasePort,
@@ -27,5 +33,11 @@ export const pool = new Pool({
   password: process.env.DB_PASSWORD,
 });
 
-pool.on("connect", () => console.log("Connected to PostgreSQL!"));
-pool.on("error", (error) => console.error("Unexpected PostgreSQL error:", error.message));
+// Check database connection
+pool.on("connect", () => {
+  console.log("Connected to PostgreSQL!");
+});
+
+pool.on("error", (error) => {
+  console.error("Unexpected PostgreSQL error:", error.message);
+});

@@ -12,7 +12,7 @@ test("validateUrl rejects unsupported protocols", () => {
   assert.equal(validateUrl("javascript:alert(1)"), null);
 });
 
-test("validateUrl rejects malformed and non-string input", () => {
+test("validateUrl rejects malformed URLs", () => {
   assert.equal(validateUrl("not a url"), null);
   assert.equal(validateUrl(""), null);
   assert.equal(validateUrl(123), null);

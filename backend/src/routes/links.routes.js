@@ -1,5 +1,7 @@
+
 import express from "express";
 import { createRateLimiter } from "../middleware/rateLimit.js";
+
 import {
   createLink,
   getLinks,
@@ -20,9 +22,16 @@ router.use((req, res, next) => {
   return next();
 });
 
+// Create a short URL
 router.post("/", createLink);
+
+// Retrieve all short URLs
 router.get("/", getLinks);
+
+// Edit an existing short URL
 router.put("/:id", updateLink);
+
+// Delete a short URL
 router.delete("/:id", deleteLink);
 
 export default router;

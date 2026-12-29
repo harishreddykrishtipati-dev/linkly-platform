@@ -6,7 +6,9 @@ export function createRateLimiter({ windowMs, maxRequests }) {
     const key = req.ip || req.socket.remoteAddress || "unknown";
 
     for (const [client, window] of windows) {
-      if (window.resetAt <= now) windows.delete(client);
+      if (window.resetAt <= now) {
+        windows.delete(client);
+      }
     }
 
     let window = windows.get(key);

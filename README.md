@@ -1,137 +1,168 @@
-# Linkly — Local URL Management & Analytics
+# Linkly — URL Shortener with Analytics
 
-Linkly is a local-first URL shortener with a React dashboard, an Express API, and PostgreSQL. It is designed to run on the owner's computer rather than as a hosted SaaS service.
+Linkly is a single-user, local-first URL shortener with an analytics dashboard. The React frontend talks to a local Express API, which stores links and click events in PostgreSQL. It is intended to run on the developer's laptop; it is not a hosted service.
 
 ## Features
 
-- Create short URLs with generated codes or custom aliases.
-- Edit and delete links, search the link library, and sort by date or clicks.
-- Optional link expiration.
-- Redirect tracking with hashed visitor identifiers.
-- Analytics for total clicks, unique visitors, daily activity, top links, devices, browsers, and approximate country.
-- IST-aware date filters: today, 7 days, 30 days, 90 days, and all time.
-- Local-only backend binding and local-origin CORS validation.
+- Create short links with generated codes or custom aliases.
+- Edit, search, sort, paginate, expire, restore, and delete links.
+- Redirect through short URLs and track clicks and distinct browser visitors.
+- View global and per-link analytics, including daily clicks, devices, browsers, and estimated countries.
+- Filter global analytics by today, 7 days, 30 days, 90 days, or all time.
 
-## Stack
+## Technologies
 
-- React 19 + Vite
-- Node.js + Express 5
-- PostgreSQL
-- pg, nanoid, geoip-lite, cors, dotenv
+- Frontend: React and Vite
+- Backend: Node.js and Express
+- Database: PostgreSQL
+- Other backend packages: `pg`, `nanoid`, `geoip-lite`, `dotenv`, and `cors`
 
-## Repository structure
+## Prerequisites
 
-```text
-.
-├── .github/workflows/quality.yml
-├── backend/
-│   ├── sql/
-│   ├── src/config/
-│   ├── src/controllers/
-│   ├── src/middleware/
-│   ├── src/routes/
-│   └── tests/
-├── docs/
-└── frontend/
-    ├── public/
-    └── src/
+- Windows 10/11 (the commands below use PowerShell)
+- Node.js 20.19+ or 22.12+, with npm
+- PostgreSQL installed locally and its Windows service running
+
+Install PostgreSQL for Windows from [the official PostgreSQL downloads page](https://www.postgresql.org/download/windows/). Keep the database password local; never commit it.
+
+## Installation
+
+### 1. Create a local database
+
+From the project root, create a **new empty** database and apply the verified schema:
+
+```powershell
+createdb -h localhost -p 5432 -U postgres link_shortener
+psql -X -h localhost -p 5432 -U postgres -d link_shortener -v ON_ERROR_STOP=1 -f backend\sql\schema.sql
 ```
 
-## Requirements
-
-- Node.js 24 or later
-- npm
-- PostgreSQL running locally
-
-## Local setup
-
-### 1. Configure PostgreSQL
-
-Create a new, empty local database named `link_shortener` (or choose another name and update the environment file).
-
-Apply the schema only to a fresh database:
-
-```bash
-psql -U postgres -d link_shortener -f backend/sql/schema.sql
-```
-
-**Do not apply the schema to an existing database containing records you need to keep.** The schema is intended for initial setup.
+PostgreSQL may prompt for the local password; do not put it in the command line. The script reproduces the reported schema, including identity IDs and indexes. The project owner reports that it was successfully tested against a separate temporary database named `linkly_schema_test`; do not run these commands against or in place of the existing `link_shortener` database.
 
 ### 2. Configure the backend
 
-```bash
-cd backend
-cp .env.example .env
+From the project root:
+
+```powershell
+Copy-Item backend\.env.example backend\.env
 ```
 
-Edit `backend/.env` with your local PostgreSQL credentials. Then install and start:
-
-```bash
-npm install
-npm run dev
-```
-
-The API binds to `127.0.0.1:5000`. Useful endpoints:
-
-- `GET /api/health`
-- `GET /api/db-test`
-- `GET /api/links`
-- `GET /api/analytics?range=7d`
+Edit `backend\.env` for your local PostgreSQL instance. Set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` to your own local database values. `PORT` defaults to `5000`; `CORS_ORIGIN` should list only the local frontend origins you use. Keep `backend\.env` private and untracked.
 
 ### 3. Configure the frontend
 
-In a second terminal:
+The default API URL is `http://127.0.0.1:5000`. If you need to change it, copy and edit the example:
 
-```bash
-cd frontend
-cp .env.example .env
+```powershell
+Copy-Item frontend\.env.example frontend\.env
+```
+
+Set `VITE_API_URL` to the local backend URL, without a trailing slash.
+
+### 4. Install dependencies
+
+Run in separate PowerShell commands:
+
+```powershell
+Set-Location backend
 npm install
+
+Set-Location ..\frontend
+npm install
+```
+
+## Run locally
+
+Open two PowerShell terminals from the project root.
+
+Backend terminal:
+
+```powershell
+Set-Location backend
 npm run dev
 ```
 
-Vite prints the local dashboard URL (normally `http://localhost:5173`).
+The API binds to `127.0.0.1` and uses port `5000` by default.
 
-### 4. Run checks
+Frontend terminal:
 
-Backend:
+```powershell
+Set-Location frontend
+npm run dev
+```
 
-```bash
-cd backend
+Open the Vite URL shown in the terminal, normally `http://localhost:5173`.
+
+## API endpoints
+
+All API routes use the local backend at `http://127.0.0.1:5000`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/health` | API health check |
+| `GET` | `/api/db-test` | PostgreSQL connectivity check |
+| `GET` | `/api/links` | List links and click totals |
+| `POST` | `/api/links` | Create a link |
+| `PUT` | `/api/links/:id` | Edit a link |
+| `DELETE` | `/api/links/:id` | Delete a link and its click records |
+| `GET` | `/api/analytics?range=today\|7d\|30d\|90d\|all` | Global analytics |
+| `GET` | `/api/analytics/link/:id` | Analytics for one link |
+| `GET` | `/:shortCode` | Redirect to the destination and record a click |
+
+Expired short links return an HTTP `410` response. Link creation, editing, and deletion are rate-limited. These endpoints are intended for the local single-user app; there is no account or authentication system.
+
+## Tests and production build
+
+Backend unit tests:
+
+```powershell
+Set-Location backend
 npm test
 ```
 
-Frontend:
+Live verification requires the local database and backend to be running. It creates a unique temporary link and click records, then attempts cleanup limited to that test link:
 
-```bash
-cd frontend
+```powershell
+Set-Location backend
+npm run verify:live
+```
+
+Frontend checks:
+
+```powershell
+Set-Location frontend
 npm run lint
 npm run build
 ```
 
-The GitHub Actions workflow runs backend tests, JavaScript syntax checks, frontend lint, and a production build. Check the Actions tab for the actual result of each run.
+To preview the production frontend build locally:
 
-## Privacy and security notes
+```powershell
+npm run preview
+```
 
-- Linkly is a single-user local application; it does not implement account registration or hosted synchronization.
-- The API binds to loopback. Do not expose it with `0.0.0.0`, LAN sharing, router port forwarding, or a public reverse proxy.
-- Keep credentials in local `.env` files. Never commit secrets, database dumps, backups, logs, `node_modules`, or build output.
-- Visitor identifiers are hashed before storage. Country analytics are approximate GeoIP estimates and can be missing or inaccurate.
-- Only use a disposable local database when running live integration verification because that test writes and removes temporary records.
+## Troubleshooting
 
-## Documentation
+- **Database connection refused:** confirm the PostgreSQL Windows service is running and `DB_HOST`/`DB_PORT` in `backend\.env` match it.
+- **Database authentication failed:** check the local database name, user, and password in `backend\.env`; do not paste credentials into logs or issue reports.
+- **Missing relation/table errors:** confirm that the schema script was applied to the intended new, empty database and that `DB_NAME` in `backend\.env` points to it. Do not run the setup script against an existing database.
+- **CORS origin rejected:** set `CORS_ORIGIN` to the exact local Vite origin, such as `http://localhost:5173`.
+- **Port already in use:** stop the process using the configured port or set a different `PORT`, then update `VITE_API_URL` and `SHORT_URL_BASE_URL` consistently.
+- **Frontend cannot reach API:** confirm the backend is running and `VITE_API_URL` points to `http://127.0.0.1:<port>`.
 
-- [Local development and privacy](docs/LOCAL_DEVELOPMENT.md)
-- [Testing and verification](docs/TESTING.md)
-- [Database schema requirements](backend/sql/SCHEMA_REQUIREMENTS.md)
+## Screenshots
 
-## Project delivery roadmap
+- Dashboard: _Add a screenshot from a local run._
+- My Links: _Add a screenshot from a local run._
+- Analytics: _Add a screenshot from a local run._
 
-1. Foundation and source publication
-2. Backend validation, errors, rate limiting, and database reliability
-3. Analytics correctness and visitor insights
-4. Frontend polish, responsive behavior, and accessibility
-5. Integration testing, security review, and release readiness
+## Privacy and repository safety
 
-## License
+The backend listens only on loopback and accepts configured local frontend origins. CORS is a browser policy, not authentication: local processes running as the same user can still call the API. Linkly intentionally has no authentication or access-control layer because it is a single-user local application; do not expose it through a public interface, reverse proxy, port forward, or shared network.
 
-No license has been selected yet. Until a license is added, all rights are reserved by default.
+Linkly accepts valid HTTP and HTTPS destinations because redirecting to arbitrary URLs is its core feature. That behavior can be abused to create misleading redirects if an untrusted person or process can use the local API. Use it only on a trusted laptop and create links only for destinations you trust.
+
+The links table uses the locally served Linkly icon as a generic destination icon. It does not send destination hostnames to an external favicon service. The stylesheet still loads DM Sans and Manrope from Google Fonts, which makes a browser request to Google; it does not include destination hostnames. Country lookup is performed locally with the bundled GeoIP database.
+
+The application uses no hosted database, paid API, cloud deployment, registration, or multi-user features. Do not commit `.env` files, database credentials, backups, dumps, logs, or `node_modules`.
+
+The repository does not run schema migrations automatically. Back up your local database before any schema work; never drop or recreate an existing database to install this project.
