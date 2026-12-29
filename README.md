@@ -20,7 +20,7 @@ Linkly is a single-user, local-first URL shortener with an analytics dashboard. 
 ## Prerequisites
 
 - Windows 10/11 (the commands below use PowerShell)
-- Node.js 20.19+ or 22.12+, with npm
+- Node.js 24 or later, with npm (required by the current backend dependency set).
 - PostgreSQL installed locally and its Windows service running
 
 Install PostgreSQL for Windows from [the official PostgreSQL downloads page](https://www.postgresql.org/download/windows/). Keep the database password local; never commit it.
@@ -161,7 +161,7 @@ The backend listens only on loopback and accepts configured local frontend origi
 
 Linkly accepts valid HTTP and HTTPS destinations because redirecting to arbitrary URLs is its core feature. That behavior can be abused to create misleading redirects if an untrusted person or process can use the local API. Use it only on a trusted laptop and create links only for destinations you trust.
 
-The links table uses the locally served Linkly icon as a generic destination icon. It does not send destination hostnames to an external favicon service. The stylesheet still loads DM Sans and Manrope from Google Fonts, which makes a browser request to Google; it does not include destination hostnames. Country lookup is performed locally with the bundled GeoIP database.
+The links table uses the locally served Linkly icon as a generic destination icon. It does not send destination hostnames to an external favicon service. The interface uses locally available system font fallbacks and makes no external font request. Country lookup is performed locally with the bundled GeoIP database.
 
 The application uses no hosted database, paid API, cloud deployment, registration, or multi-user features. Do not commit `.env` files, database credentials, backups, dumps, logs, or `node_modules`.
 
