@@ -26,7 +26,7 @@ test("isValidLinkId accepts positive integer ID strings", () => {
 });
 
 test("isValidLinkId rejects non-numeric and malformed IDs", () => {
-  for (const id of ["", "abc", "1a", "-1", "1.5", " 1", "1 "]) {
+  for (const id of ["", "abc", "1a", "-1", "1.5", " 1", "1 ", "0", "000", "9007199254740992"]) {
     assert.equal(isValidLinkId(id), false);
   }
   assert.equal(isValidLinkId(1), false);

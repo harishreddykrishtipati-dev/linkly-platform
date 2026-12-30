@@ -14,7 +14,7 @@ function getShortUrl(link) {
 
 // Validate destination URLs
 export function isValidLinkId(id) {
-  return typeof id === "string" && /^\d+$/.test(id);
+  return typeof id === "string" && /^\d+$/.test(id) && Number.isSafeInteger(Number(id)) && Number(id) > 0;
 }
 
 export function validateUrl(url) {
