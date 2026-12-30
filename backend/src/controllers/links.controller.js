@@ -144,6 +144,13 @@ export async function createLink(req, res) {
       },
     });
   } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({
+        success: false,
+        message: "A link with that alias or generated code already exists. Please retry.",
+      });
+    }
+
     console.error("Create link error:", error.message);
 
     return res.status(500).json({
