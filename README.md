@@ -110,6 +110,13 @@ All API routes use the local backend at `http://127.0.0.1:5000`.
 
 Expired short links return an HTTP `410` response. Link creation, editing, and deletion are rate-limited. These endpoints are intended for the local single-user app; there is no account or authentication system.
 
+## Project documentation
+
+- [Local development guide](docs/LOCAL_DEVELOPMENT.md)
+- [Operations runbook](docs/OPERATIONS.md)
+- [Testing and verification](docs/TESTING.md)
+- [Security and local threat model](docs/SECURITY.md)
+
 ## Tests and production build
 
 Backend unit tests:
