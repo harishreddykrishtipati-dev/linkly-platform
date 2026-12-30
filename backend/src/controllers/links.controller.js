@@ -333,6 +333,13 @@ export async function updateLink(req, res) {
       },
     });
   } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({
+        success: false,
+        message: "A link with that alias already exists",
+      });
+    }
+
     console.error("Update link error:", error.message);
 
     return res.status(500).json({
