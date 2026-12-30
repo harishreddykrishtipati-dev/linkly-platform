@@ -1,4 +1,3 @@
-
 import dotenv from "dotenv";
 import pg from "pg";
 
@@ -24,13 +23,17 @@ if (!Number.isInteger(databasePort) || databasePort < 1 || databasePort > 65535)
 
 const { Pool } = pg;
 
-// Create PostgreSQL connection pool
+// Keep the local PostgreSQL pool bounded and fail promptly when the database
+// is unavailable instead of allowing requests to wait indefinitely.
 export const pool = new Pool({
   host: process.env.DB_HOST,
   port: databasePort,
   database: process.env.DB_NAME,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
+  max: 10,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 5_000,
 });
 
 // Check database connection
