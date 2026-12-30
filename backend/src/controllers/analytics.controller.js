@@ -1,5 +1,6 @@
 
 import { pool } from "../config/db.js";
+import { isValidLinkId } from "./links.controller.js";
 
 // Get complete analytics data with date filters
 export async function getAnalytics(req, res) {
@@ -188,7 +189,7 @@ export async function getLinkAnalytics(req, res) {
   try {
     const { linkId } = req.params;
 
-    if (!/^\d+$/.test(linkId)) {
+    if (!isValidLinkId(linkId)) {
       return res.status(400).json({
         success: false,
         message: "Invalid link ID",
