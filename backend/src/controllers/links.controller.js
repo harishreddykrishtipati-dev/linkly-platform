@@ -13,6 +13,10 @@ function getShortUrl(link) {
 }
 
 // Validate destination URLs
+export function isValidLinkId(id) {
+  return typeof id === "string" && /^\d+$/.test(id);
+}
+
 export function validateUrl(url) {
   if (typeof url !== "string" || !url.trim()) {
     return null;
@@ -211,7 +215,7 @@ export async function updateLink(req, res) {
     const { id } = req.params;
     const { url, custom_alias, expires_at } = req.body;
 
-    if (!/^\d+$/.test(id)) {
+    if (!isValidLinkId(id)) {
       return res.status(400).json({
         success: false,
         message: "Invalid link ID",
@@ -353,7 +357,7 @@ export async function updateLink(req, res) {
 export async function deleteLink(req, res) {
   const { id } = req.params;
 
-  if (!/^\\d+$/.test(id)) {
+  if (!isValidLinkId(id)) {
     return res.status(400).json({
       success: false,
       message: "Invalid link ID",
