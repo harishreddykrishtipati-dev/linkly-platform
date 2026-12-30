@@ -351,19 +351,20 @@ export async function updateLink(req, res) {
 
 // Delete a link and its associated click records
 export async function deleteLink(req, res) {
+  const { id } = req.params;
+
+  if (!/^\\d+$/.test(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid link ID",
+    });
+  }
+
   let client;
   let transactionStarted = false;
 
   try {
     client = await pool.connect();
-    const { id } = req.params;
-
-    if (!/^\d+$/.test(id)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid link ID",
-      });
-    }
 
     await client.query("BEGIN");
     transactionStarted = true;
