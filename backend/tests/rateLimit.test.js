@@ -55,3 +55,28 @@ test("rate limiter maintains separate windows per client IP", () => {
 
   assert.equal(nextCalls, 2);
 });
+
+test("rate limiter bounds tracked client windows", () => {
+  const rateLimit = createRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 1,
+    maxTrackedClients: 1,
+  });
+  let nextCalls = 0;
+
+  rateLimit({ ip: "127.0.0.1" }, createResponse(), () => {
+    nextCalls += 1;
+  });
+  rateLimit({ ip: "::1" }, createResponse(), () => {
+    nextCalls += 1;
+  });
+
+  const returningClientResponse = createResponse();
+  rateLimit({ ip: "127.0.0.1" }, returningClientResponse, () => {
+    nextCalls += 1;
+  });
+
+  assert.equal(nextCalls, 3);
+  assert.equal(returningClientResponse.statusCode, null);
+  assert.equal(returningClientResponse.headers["RateLimit-Remaining"], "0");
+});
