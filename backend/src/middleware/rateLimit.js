@@ -1,4 +1,4 @@
-export function createRateLimiter({ windowMs, maxRequests }) {
+export function createRateLimiter({ windowMs, maxRequests, maxTrackedClients = 10_000 }) {
   const windows = new Map();
 
   return function rateLimit(req, res, next) {
@@ -13,7 +13,18 @@ export function createRateLimiter({ windowMs, maxRequests }) {
 
     let window = windows.get(key);
     if (!window || window.resetAt <= now) {
+      // Keep the in-memory limiter bounded if requests arrive from many
+      // distinct client addresses during one process lifetime.
+      if (!windows.has(key) && windows.size >= maxTrackedClients) {
+        const oldestClient = windows.keys().next().value;
+        if (oldestClient !== undefined) windows.delete(oldestClient);
+      }
+
       window = { count: 0, resetAt: now + windowMs };
+      windows.set(key, window);
+    } else {
+      // Refresh insertion order so eviction favors the least recently used client.
+      windows.delete(key);
       windows.set(key, window);
     }
 
