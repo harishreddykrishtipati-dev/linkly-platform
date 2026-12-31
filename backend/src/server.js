@@ -13,6 +13,7 @@ import { redirectLink } from "./controllers/redirect.controller.js";
 import linksRouter from "./routes/links.routes.js";
 import analyticsRouter from "./routes/analytics.routes.js";
 import { errorHandler } from "./middleware/errorHandler.js";
+import { securityHeaders } from "./middleware/securityHeaders.js";
 
 const app = express();
 
@@ -50,13 +51,7 @@ app.use(cors({
 }));
 app.use(express.json({ limit: "100kb" }));
 app.disable("x-powered-by");
-app.use((_req, res, next) => {
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("X-Frame-Options", "DENY");
-  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-  return next();
-});
+app.use(securityHeaders);
 
 // Health check
 app.get("/api/health", (req, res) => {
