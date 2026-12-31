@@ -2,14 +2,18 @@
 import { pool } from "../config/db.js";
 import { isValidLinkId } from "./links.controller.js";
 
+const ALLOWED_ANALYTICS_RANGES = new Set(["today", "7d", "30d", "90d", "all"]);
+
+export function isValidAnalyticsRange(range) {
+  return typeof range === "string" && ALLOWED_ANALYTICS_RANGES.has(range);
+}
+
 // Get complete analytics data with date filters
 export async function getAnalytics(req, res) {
   try {
     const range = req.query.range || "7d";
 
-    const allowedRanges = ["today", "7d", "30d", "90d", "all"];
-
-    if (!allowedRanges.includes(range)) {
+    if (!isValidAnalyticsRange(range)) {
       return res.status(400).json({
         success: false,
         message: "Invalid date filter. Use today, 7d, 30d, 90d or all.",
