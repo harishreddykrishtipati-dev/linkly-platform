@@ -1,4 +1,10 @@
 export function createRateLimiter({ windowMs, maxRequests, maxTrackedClients = 10_000 }) {
+  for (const [name, value] of Object.entries({ windowMs, maxRequests, maxTrackedClients })) {
+    if (!Number.isSafeInteger(value) || value <= 0) {
+      throw new TypeError(`${name} must be a positive safe integer`);
+    }
+  }
+
   const windows = new Map();
 
   return function rateLimit(req, res, next) {

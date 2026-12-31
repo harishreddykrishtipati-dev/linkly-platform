@@ -80,3 +80,24 @@ test("rate limiter bounds tracked client windows", () => {
   assert.equal(returningClientResponse.statusCode, null);
   assert.equal(returningClientResponse.headers["RateLimit-Remaining"], "0");
 });
+
+
+test("rate limiter rejects invalid configuration", () => {
+  for (const options of [
+    { windowMs: 0, maxRequests: 1 },
+    { windowMs: 1000, maxRequests: 0 },
+    { windowMs: 1000, maxRequests: 1, maxTrackedClients: 0 },
+    { windowMs: -1, maxRequests: 1 },
+    { windowMs: 1000, maxRequests: 1.5 },
+  ]) {
+    assert.throws(() => createRateLimiter(options), TypeError);
+  }
+});
+
+test("rate limiter accepts explicit valid capacity settings", () => {
+  assert.doesNotThrow(() => createRateLimiter({
+    windowMs: 1000,
+    maxRequests: 5,
+    maxTrackedClients: 20,
+  }));
+});
