@@ -101,3 +101,41 @@ test("rate limiter accepts explicit valid capacity settings", () => {
     maxTrackedClients: 20,
   }));
 });
+
+
+test("rate limiter resets a client window after its duration", () => {
+  const originalNow = Date.now;
+  let currentTime = 10_000;
+  Date.now = () => currentTime;
+
+  try {
+    const rateLimit = createRateLimiter({
+      windowMs: 1_000,
+      maxRequests: 1,
+    });
+    let nextCalls = 0;
+
+    const firstResponse = createResponse();
+    rateLimit({ ip: "127.0.0.1" }, firstResponse, () => {
+      nextCalls += 1;
+    });
+
+    const limitedResponse = createResponse();
+    rateLimit({ ip: "127.0.0.1" }, limitedResponse, () => {
+      nextCalls += 1;
+    });
+
+    currentTime += 1_001;
+    const resetResponse = createResponse();
+    rateLimit({ ip: "127.0.0.1" }, resetResponse, () => {
+      nextCalls += 1;
+    });
+
+    assert.equal(limitedResponse.statusCode, 429);
+    assert.equal(resetResponse.statusCode, null);
+    assert.equal(resetResponse.headers["RateLimit-Remaining"], "0");
+    assert.equal(nextCalls, 2);
+  } finally {
+    Date.now = originalNow;
+  }
+});
